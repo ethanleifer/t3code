@@ -4,8 +4,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import {
-  WS_METHODS,
   ORCHESTRATION_V2_WS_METHODS,
+  WS_METHODS,
   type OrchestrationV2Command,
   type EnvironmentId,
   type OrchestrationV2ShellSnapshot,
@@ -13,7 +13,11 @@ import {
 } from "@t3tools/contracts";
 
 import { createOptimisticThreadLifecycle } from "./threadLifecycle.ts";
-import type { EnvironmentShellStatus } from "./shell.ts";
+import {
+  type EnvironmentShellState,
+  type EnvironmentShellStatus,
+  shellCommandHistoryInvalidated,
+} from "./shell.ts";
 import { createThreadTriageOutbox } from "./threadTriageOutbox.ts";
 import * as DateTime from "effect/DateTime";
 
@@ -68,6 +72,7 @@ import {
   unsettleThread,
   unsnoozeThread,
   updateThreadMetadata,
+  withCommandDispatch,
   visitThread,
   watchThreadPullRequest,
 } from "../operations/commands.ts";
@@ -129,6 +134,9 @@ export function createThreadEnvironmentAtoms<R, E>(
   snapshotAtom: (environmentId: EnvironmentId) => Atom.Atom<OrchestrationV2ShellSnapshot | null>,
   /** Offline settle and snooze are sent once this reports a synchronized shell. */
   shellStatusAtom: (environmentId: EnvironmentId) => Atom.Atom<EnvironmentShellStatus>,
+  commandHistoryAtom: (
+    environmentId: EnvironmentId,
+  ) => Atom.Atom<EnvironmentShellState["commandHistory"]>,
 ) {
   const scheduler = createAtomCommandScheduler();
   const concurrency = {
@@ -236,10 +244,18 @@ export function createThreadEnvironmentAtoms<R, E>(
     input: { readonly threadId: ThreadId; readonly server: string; readonly noticeAt: number },
   ) =>
     mcpNoticeSignedInFamily(JSON.stringify([mcpSignInKey(environmentId, input), input.noticeAt]));
+  const withShellReceipt =
+    <I, A, E, R2>(execute: (input: I) => Effect.Effect<A, E, R2>) =>
+    (input: I, registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
+      withCommandDispatch(execute(input), (session) => ({
+        session,
+        history: registry.get(commandHistoryAtom(environmentId)),
+      }));
+
   const sent = {
     armTitleRegeneration: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:regenerate-title",
-      execute: armTitleRegeneration,
+      execute: withShellReceipt(armTitleRegeneration),
       scheduler,
       concurrency,
     }),
@@ -282,49 +298,49 @@ export function createThreadEnvironmentAtoms<R, E>(
     }),
     settle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:settle",
-      execute: settleThread,
+      execute: withShellReceipt(settleThread),
       scheduler,
       concurrency,
     }),
     unsettle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:unsettle",
-      execute: unsettleThread,
+      execute: withShellReceipt(unsettleThread),
       scheduler,
       concurrency,
     }),
     snooze: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:snooze",
-      execute: snoozeThread,
+      execute: withShellReceipt(snoozeThread),
       scheduler,
       concurrency,
     }),
     unsnooze: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:unsnooze",
-      execute: unsnoozeThread,
+      execute: withShellReceipt(unsnoozeThread),
       scheduler,
       concurrency,
     }),
     pin: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:pin",
-      execute: pinThread,
+      execute: withShellReceipt(pinThread),
       scheduler,
       concurrency,
     }),
     unpin: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:unpin",
-      execute: unpinThread,
+      execute: withShellReceipt(unpinThread),
       scheduler,
       concurrency,
     }),
     reorderPin: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:reorder-pin",
-      execute: reorderPinnedThread,
+      execute: withShellReceipt(reorderPinnedThread),
       scheduler,
       concurrency,
     }),
     setAutoSettle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-auto-settle",
-      execute: setThreadAutoSettle,
+      execute: withShellReceipt(setThreadAutoSettle),
       scheduler,
       concurrency,
     }),
@@ -338,7 +354,7 @@ export function createThreadEnvironmentAtoms<R, E>(
     }),
     reorderActive: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:reorder-active",
-      execute: reorderActiveThread,
+      execute: withShellReceipt(reorderActiveThread),
       scheduler,
       concurrency,
     }),
@@ -380,8 +396,10 @@ export function createThreadEnvironmentAtoms<R, E>(
     }),
     setModelSelection: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-model-selection",
-      execute: (input: UpdateThreadMetadataInput & { readonly modelSelection: ModelSelection }) =>
-        updateThreadMetadata(input),
+      execute: withShellReceipt(
+        (input: UpdateThreadMetadataInput & { readonly modelSelection: ModelSelection }) =>
+          updateThreadMetadata(input),
+      ),
       scheduler,
       concurrency,
     }),
@@ -576,8 +594,12 @@ export function createThreadEnvironmentAtoms<R, E>(
             environmentId,
             input: { threadId, commandId, snoozedUntil: action.snoozedUntil },
           }),
+    readFamily: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:commands:thread:read-family",
+      tag: ORCHESTRATION_V2_WS_METHODS.getThreadFamily,
+    }),
   });
-  const optimistic = createOptimisticThreadLifecycle(triage.snapshotAtom);
+  const optimistic = createOptimisticThreadLifecycle(triage.snapshotAtom, commandHistoryAtom);
   const settle = optimistic.wrap(commands.settle, (thread, _input, now, accepted) =>
     applySettle(thread, now, accepted),
   );
@@ -600,14 +622,20 @@ export function createThreadEnvironmentAtoms<R, E>(
       target: { readonly environmentId: EnvironmentId; readonly input: { threadId: ThreadId } },
     ) =>
       commands.armTitleRegeneration.run(registry, target).pipe(
-        Effect.flatMap((armed) =>
+        Effect.flatMap(({ dispatched, value }) =>
           waitForTitleRegenerationOutcome(
             registry,
             {
               snapshot: snapshotAtom(target.environmentId),
               disconnected: disconnectedAtom(target.environmentId),
+              historyInvalidated: Atom.make((get) =>
+                shellCommandHistoryInvalidated(
+                  dispatched,
+                  get(commandHistoryAtom(target.environmentId)),
+                ),
+              ),
             },
-            { threadId: target.input.threadId, ...armed },
+            { threadId: target.input.threadId, ...value },
           ),
         ),
       ),
@@ -662,17 +690,30 @@ export function createThreadEnvironmentAtoms<R, E>(
     })),
     setTag: {
       ...commands.setTag,
-      ...optimistic.wrap(commands.setTag, (thread, input) => {
-        const tags = thread.tags ?? [];
-        return {
-          ...thread,
-          tags: input.tagged
-            ? tags.includes(input.tag)
-              ? tags
-              : [...tags, input.tag]
-            : tags.filter((tag) => tag !== input.tag),
-        };
-      }),
+      // Tagging is an RPC command for its permission guard, so its reply carries no dispatch.
+      ...optimistic.wrap(
+        {
+          label: commands.setTag.label,
+          run: (
+            registry: AtomRegistry.AtomRegistry,
+            target: Parameters<typeof commands.setTag.run>[1],
+          ) =>
+            commands.setTag
+              .run(registry, target)
+              .pipe(Effect.map((value) => ({ value, dispatched: undefined }))),
+        },
+        (thread, input) => {
+          const tags = thread.tags ?? [];
+          return {
+            ...thread,
+            tags: input.tagged
+              ? tags.includes(input.tag)
+                ? tags
+                : [...tags, input.tag]
+              : tags.filter((tag) => tag !== input.tag),
+          };
+        },
+      ),
     },
     pin: optimistic.wrap(commands.pin, (thread, input, now) => ({
       ...thread,
