@@ -66,8 +66,8 @@ export function SidebarTagFilterMenu({
           <SidebarHeaderIconButton
             label={
               selected.length > 0
-                ? gt("Filter threads by tag: {tags}", { tags: selected.join(", ") })
-                : gt("Filter threads by tag")
+                ? gt`Filter threads by tag: ${{ tags: selected.join(", ") }}`
+                : gt`Filter threads by tag`
             }
           />
         }
@@ -224,7 +224,7 @@ export function SidebarActiveTagFilter({
         size="icon-micro"
         variant="ghost-muted"
         className="shrink-0"
-        aria-label={gt("Clear tag filter")}
+        aria-label={gt`Clear tag filter`}
         onClick={onClear}
       >
         <XIcon className="size-3" />

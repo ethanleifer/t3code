@@ -9,7 +9,7 @@ import {
   isManagedSettingPath,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { T, useGT, Var } from "gt-react";
+import { part, plural, T, useGT, Var } from "gt-react";
 import { useState } from "react";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { useThreadShells } from "../../state/entities";
@@ -48,7 +48,7 @@ function TagColorPicker({
         <button
           key={color}
           type="button"
-          aria-label={gt("{label}: {color}", { label, color })}
+          aria-label={gt`${{ label }}: ${{ color }}`}
           aria-pressed={value.toLowerCase() === color}
           className="size-6 rounded-full border-2 border-transparent -outline-offset-2 aria-pressed:border-foreground focus-visible:outline-2 focus-visible:outline-ring"
           style={{ backgroundColor: color }}
@@ -59,7 +59,7 @@ function TagColorPicker({
         <T>Custom</T>
         <input
           type="color"
-          aria-label={gt("Custom {label}", { label: label.toLowerCase() })}
+          aria-label={gt`Custom ${{ label: label.toLowerCase() }}`}
           value={value}
           onChange={(event) => onChange(event.currentTarget.value)}
         />
@@ -131,10 +131,8 @@ function EnvironmentTagsSettings({
   return (
     <SettingsSection {...setting("thread-tags")}>
       <SettingsRow
-        title={gt("Tag definitions")}
-        description={gt(
-          "Create tags for this environment, then apply them from a thread's Tags menu. Names are case-sensitive.",
-        )}
+        title={gt`Tag definitions`}
+        description={gt`Create tags for this environment, then apply them from a thread's Tags menu. Names are case-sensitive.`}
         serverScoped
         settingKeys={["threadTagDefinitions"]}
       >
@@ -173,13 +171,13 @@ function EnvironmentTagsSettings({
             }}
           >
             <Input
-              aria-label={gt("New tag name")}
-              placeholder={gt("Tag name")}
+              aria-label={gt`New tag name`}
+              placeholder={gt`Tag name`}
               value={name}
               maxLength={64}
               onChange={(event) => setName(event.currentTarget.value)}
             />
-            <TagColorPicker value={color} onChange={setColor} label={gt("New tag color")} />
+            <TagColorPicker value={color} onChange={setColor} label={gt`New tag color`} />
             <Button
               type="submit"
               size="sm"
@@ -217,10 +215,13 @@ function EnvironmentTagsSettings({
               </T>
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {gt(
-                "This removes the tag from all threads in this environment. {count, plural, one {Approximately {count} loaded thread uses it} other {Approximately {count} loaded threads use it}}; unloaded threads may also be affected.",
+              {gt`This removes the tag from all threads in this environment. ${plural(
                 { count },
-              )}
+                {
+                  one: part`Approximately ${{ count }} loaded thread uses it`,
+                  other: part`Approximately ${{ count }} loaded threads use it`,
+                },
+              )}; unloaded threads may also be affected.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -283,7 +284,7 @@ function TagDefinitionEditor({
       <TagColorPicker
         value={color}
         onChange={setColor}
-        label={gt("{name} color", { name: definition.name })}
+        label={gt`${{ name: definition.name }} color`}
       />
     </form>
   );

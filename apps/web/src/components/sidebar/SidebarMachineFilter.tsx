@@ -22,10 +22,8 @@ export function SidebarMachineFilter({
           <SidebarHeaderIconButton
             label={
               selected === null
-                ? gt("Filter threads by machine")
-                : gt("Filter threads by machine: {machine}", {
-                    machine: machines.get(selected) ?? selected,
-                  })
+                ? gt`Filter threads by machine`
+                : gt`Filter threads by machine: ${{ machine: machines.get(selected) ?? selected }}`
             }
           />
         }

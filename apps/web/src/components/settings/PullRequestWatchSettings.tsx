@@ -17,15 +17,13 @@ export function PullRequestWatchSettingsSection() {
   const setting = useSearchableSetting();
 
   return (
-    <SettingsSection title={gt("Pull request watching")}>
+    <SettingsSection title={gt`Pull request watching`}>
       <SettingsRow
         serverScoped
         settingKeys={["pullRequestWatchIgnoreBots"]}
         mixed={mixed}
         {...setting("pull-request-watch-ignore-bots")}
-        description={gt(
-          "Comments from bot accounts, such as CI, deploy, and review bots, do not wake an agent watching its pull request. Failed checks, conflicts, and comments from people still do.",
-        )}
+        description={gt`Comments from bot accounts, such as CI, deploy, and review bots, do not wake an agent watching its pull request. Failed checks, conflicts, and comments from people still do.`}
         control={
           <Switch
             mixed={mixed}
@@ -33,7 +31,7 @@ export function PullRequestWatchSettingsSection() {
             onCheckedChange={(checked) =>
               updateSettings({ pullRequestWatchIgnoreBots: Boolean(checked) })
             }
-            aria-label={gt("Ignore bot comments")}
+            aria-label={gt`Ignore bot comments`}
           />
         }
       />

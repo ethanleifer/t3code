@@ -39,17 +39,17 @@ export function buildThreadTagMenu(
   for (const tag of legacyTags) {
     children.push({
       id: `tag:remove:${tag}`,
-      label: resolve(msg("Remove {tag}", { tag })),
+      label: resolve(msg`Remove ${{ tag }}`),
       checked: true,
       disabled: !canTag,
     });
   }
   children.push({
     id: "manage-tags",
-    label: resolve(msg("Manage tags…")),
+    label: resolve(msg`Manage tags…`),
     separatorBefore: children.length > 0,
   });
-  return { id: "tags", label: resolve(msg("Tags")), icon: "tags", children };
+  return { id: "tags", label: resolve(msg`Tags`), icon: "tags", children };
 }
 
 export function threadTagAction(action: string) {
