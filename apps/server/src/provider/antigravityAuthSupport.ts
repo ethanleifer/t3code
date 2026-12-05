@@ -61,6 +61,7 @@ const browserPreflightUrl = "https://example.invalid/t3-antigravity-browser-pref
 
 const removedEnvironmentKeys = new Set([
   "GEMINI_API_KEY",
+  "GOOGLE_GEMINI_BASE_URL",
   "GOOGLE_API_KEY",
   "GOOGLE_APPLICATION_CREDENTIALS",
   "GOOGLE_CLOUD_PROJECT",
@@ -93,6 +94,7 @@ export interface AntigravityProfile {
 export interface AntigravityAuthConfig {
   readonly authMethod: AntigravityAuthMethod;
   readonly apiKey: string;
+  readonly geminiBaseUrl: string;
   readonly gcpProject: string;
   readonly gcpLocation: string;
 }
@@ -100,6 +102,7 @@ export interface AntigravityAuthConfig {
 const ANTIGRAVITY_PERSONAL_AUTH: AntigravityAuthConfig = {
   authMethod: "oauth-personal",
   apiKey: "",
+  geminiBaseUrl: "",
   gcpProject: "",
   gcpLocation: "",
 };
@@ -211,7 +214,10 @@ function antigravityEnvironment(
   // Put the GCP pair in settings.json because GOOGLE_API_KEY takes precedence in the environment.
   const credential =
     auth.authMethod === "gemini-api-key" && auth.apiKey
-      ? { GEMINI_API_KEY: auth.apiKey }
+      ? {
+          GEMINI_API_KEY: auth.apiKey,
+          ...(auth.geminiBaseUrl ? { GOOGLE_GEMINI_BASE_URL: auth.geminiBaseUrl } : {}),
+        }
       : auth.authMethod === "agent-platform" && auth.apiKey
         ? { GOOGLE_API_KEY: auth.apiKey }
         : {};

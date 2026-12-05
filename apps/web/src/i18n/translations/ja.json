@@ -17104,6 +17104,8 @@
   "d7577da004121503": "Gemini または Vertex AI エクスプレスのキーです。ホストに別途保存されます。",
   "2dffea5b1668724a": "Gemini Enterprise では必須です。API キーが設定されていない場合、Agent Platform がこれを使用します。",
   "ffa97dd5c4bd21b8": "Gemini Enterprise または Agent Platform のリージョンです。",
+  "3d90e3667c6792ee": "Gemini ベース URL",
+  "ed876d4c8f133c6d": "API キーで使う Gemini 互換のエンドポイント（LLM ゲートウェイなど）。Google を使う場合は空欄にします。",
   "30bad0c6cb77f288": "カスタムの ACP 実行ファイルです。空欄にすると自動で選択します。",
   "932e463812a5ab62": "公式 ACP Registry のエージェント識別子です (例: 'devin')。",
   "99fa02dff9a66a37": "この環境上の実行ファイルです。レジストリのエージェントでは、引数と環境変数はそのままに、配布されている実行ファイルを上書きします。",

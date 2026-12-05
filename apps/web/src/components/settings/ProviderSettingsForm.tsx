@@ -112,6 +112,7 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   ["Compact idle threads", msg("Compact idle threads")],
   ["Sign-in method", msg("Sign-in method")],
   ["API key", msg("API key")],
+  ["Gemini base URL", msg("Gemini base URL")],
   ["GCP project", msg("GCP project")],
   ["GCP location", msg("GCP location")],
   ["ACP source", msg("ACP source")],
@@ -170,6 +171,12 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   [
     "Gemini or Vertex AI express key. Stored separately on the host.",
     msg("Gemini or Vertex AI express key. Stored separately on the host."),
+  ],
+  [
+    "Gemini-compatible endpoint for the API key, such as an LLM gateway. Leave empty to use Google.",
+    msg(
+      "Gemini-compatible endpoint for the API key, such as an LLM gateway. Leave empty to use Google.",
+    ),
   ],
   [
     "Required for Gemini Enterprise. Agent Platform uses it when no API key is set.",
