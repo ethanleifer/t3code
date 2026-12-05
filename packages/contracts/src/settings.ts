@@ -948,6 +948,19 @@ export const AntigravitySettings = makeProviderSettingsSchema(
         },
       }),
     ),
+    geminiBaseUrl: TrimmedString.pipe(
+      Schema.withDecodingDefault(Effect.succeed("")),
+      Schema.annotateKey({
+        title: "Gemini base URL",
+        description:
+          "Gemini-compatible endpoint for the API key, such as an LLM gateway. Leave empty to use Google.",
+        providerSettingsForm: {
+          placeholder: "https://generativelanguage.googleapis.com",
+          clearWhenEmpty: "omit",
+          visibleWhen: { field: "authMethod", values: ["gemini-api-key"] },
+        },
+      }),
+    ),
     gcpProject: TrimmedString.pipe(
       Schema.withDecodingDefault(Effect.succeed("")),
       Schema.annotateKey({
@@ -986,7 +999,9 @@ export const AntigravitySettings = makeProviderSettingsSchema(
       Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
     ),
   },
-  { order: ["authMethod", "apiKey", "gcpProject", "gcpLocation", "binaryPath"] },
+  {
+    order: ["authMethod", "apiKey", "geminiBaseUrl", "gcpProject", "gcpLocation", "binaryPath"],
+  },
 );
 export type AntigravitySettings = typeof AntigravitySettings.Type;
 

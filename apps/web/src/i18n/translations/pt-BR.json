@@ -17993,6 +17993,8 @@
   "d7577da004121503": "Chave express do Gemini ou do Vertex AI. Armazenada separadamente no host.",
   "2dffea5b1668724a": "Obrigatório para o Gemini Enterprise. O Agent Platform usa quando nenhuma chave de API está definida.",
   "ffa97dd5c4bd21b8": "Região do Gemini Enterprise ou do Agent Platform.",
+  "3d90e3667c6792ee": "URL base do Gemini",
+  "ed876d4c8f133c6d": "Endpoint compatível com o Gemini para a chave de API, como um gateway de LLM. Deixe vazio para usar o Google.",
   "30bad0c6cb77f288": "Executável ACP personalizado. Deixe vazio para selecionar automaticamente.",
   "932e463812a5ab62": "Identificador do agente no ACP Registry oficial, por exemplo 'devin'.",
   "99fa02dff9a66a37": "Executável neste ambiente. Para agentes do registro, substitui o executável da distribuição mantendo os argumentos e o ambiente dele.",

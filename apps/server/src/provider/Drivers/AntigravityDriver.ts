@@ -218,6 +218,7 @@ export const AntigravityDriver: ProviderDriver<
       authMethod: settings.authMethod,
       // The instance registry has already read a referenced key from its secret provider.
       apiKey: settingsSecretLiteral(settings.apiKey),
+      geminiBaseUrl: settings.geminiBaseUrl,
       gcpProject: settings.gcpProject,
       gcpLocation: settings.gcpLocation,
     };

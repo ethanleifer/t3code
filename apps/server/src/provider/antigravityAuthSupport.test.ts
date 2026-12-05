@@ -101,7 +101,11 @@ describe("Antigravity process environment", () => {
   });
 
   it("passes only the configured method's credential and keeps the GCP pair out of the environment", () => {
-    const baseEnv = { PATH: "/usr/bin", GOOGLE_API_KEY: "ambient-key" };
+    const baseEnv = {
+      PATH: "/usr/bin",
+      GOOGLE_API_KEY: "ambient-key",
+      GOOGLE_GEMINI_BASE_URL: "https://ambient.example",
+    };
     const spawnFor = (auth: AntigravityAuthConfig) =>
       buildAntigravityAcpSpawnInput({
         installation: { executablePath: "/usr/bin/agy" },
@@ -114,25 +118,30 @@ describe("Antigravity process environment", () => {
     const geminiKey = spawnFor({
       authMethod: "gemini-api-key",
       apiKey: "gemini-secret",
+      geminiBaseUrl: "https://gateway.example/genai",
       gcpProject: "proj",
       gcpLocation: "us-central1",
     });
     expect(geminiKey.GEMINI_API_KEY).toBe("gemini-secret");
+    expect(geminiKey.GOOGLE_GEMINI_BASE_URL).toBe("https://gateway.example/genai");
     expect(geminiKey.GOOGLE_API_KEY).toBeUndefined();
     expect(geminiKey.GOOGLE_CLOUD_PROJECT).toBeUndefined();
 
     const vertexKey = spawnFor({
       authMethod: "agent-platform",
       apiKey: "vertex-secret",
+      geminiBaseUrl: "",
       gcpProject: "",
       gcpLocation: "",
     });
     expect(vertexKey.GOOGLE_API_KEY).toBe("vertex-secret");
     expect(vertexKey.GEMINI_API_KEY).toBeUndefined();
+    expect(vertexKey.GOOGLE_GEMINI_BASE_URL).toBeUndefined();
 
     const business = spawnFor({
       authMethod: "oauth-business",
       apiKey: "ignored",
+      geminiBaseUrl: "",
       gcpProject: "proj",
       gcpLocation: "us-central1",
     });
@@ -142,7 +151,7 @@ describe("Antigravity process environment", () => {
     // Only the Google account method has the `--login` sign-in that works without the keyring.
     for (const env of [geminiKey, vertexKey, business]) expect(env.SSH_CONNECTION).toBeUndefined();
     expect(
-      spawnFor({ authMethod: "oauth-personal", apiKey: "", gcpProject: "", gcpLocation: "" })
+      spawnFor({ authMethod: "oauth-personal", apiKey: "", geminiBaseUrl: "", gcpProject: "", gcpLocation: "" })
         .SSH_CONNECTION,
     ).toBe("127.0.0.1 0 127.0.0.1 0");
   });
@@ -558,6 +567,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         auth: {
           authMethod: "agent-platform",
           apiKey: "vertex-secret",
+          geminiBaseUrl: "",
           gcpProject: "proj",
           gcpLocation: "us-central1",
         },
