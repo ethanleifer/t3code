@@ -1,9 +1,9 @@
 name: Fork Release
 
 # Builds "T3 Code (Ethan)" for Apple Silicon from main as a nightly and publishes
-# it to this fork's GitHub Releases, which the app's updater reads. Builds are unsigned
-# until a Developer ID certificate is added, so macOS cannot apply updates in
-# place; download the DMG from the release instead.
+# it to this fork's GitHub Releases, which the app's updater reads. Builds are signed
+# with a self-signed certificate: not notarized, but stable across builds, which is
+# what the updater checks before it installs one in place.
 
 on:
   push:
@@ -67,8 +67,32 @@ jobs:
           cp .env.example .env
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # codesign uses an untrusted certificate once its keychain is on the search list.
+      - name: Import signing certificate
+        shell: bash
+        env:
+          P12_BASE64: ${{ secrets.MACOS_SELF_SIGN_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MACOS_SELF_SIGN_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$P12_BASE64" || -z "$P12_PASSWORD" ]]; then
+            echo "::error::MACOS_SELF_SIGN_P12_BASE64 and MACOS_SELF_SIGN_P12_PASSWORD are required; unsigned builds cannot update in place." >&2
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(openssl rand -hex 16)"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/signing.p12"
+
       - name: Build desktop artifact
         env:
+          T3CODE_MACOS_SELF_SIGN_IDENTITY: E82A48CE96C24D2EB7A42D807759CCFF5F180453
           T3CODE_DESKTOP_UPDATE_REPOSITORY: ${{ github.repository }}
           T3CODE_TELEMETRY_CHANNEL: dev
           T3CODE_DESKTOP_VERBOSE: "true"
@@ -93,5 +117,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "T3 Code (Ethan) ${VERSION}" \
-            --notes "Unsigned Apple Silicon build of ${GITHUB_SHA}. Install the DMG, then run: xattr -dr com.apple.quarantine \"/Applications/T3 Code (Ethan).app\"" \
+            --notes "Self-signed Apple Silicon build of ${GITHUB_SHA}. Installed apps update in place. For a first install, open the DMG, then run: xattr -dr com.apple.quarantine \"/Applications/T3 Code (Ethan).app\"" \
             --prerelease
