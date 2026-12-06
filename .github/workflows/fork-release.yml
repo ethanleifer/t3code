@@ -21,7 +21,7 @@ jobs:
   desktop_mac_arm64:
     name: Desktop macOS arm64
     if: github.repository == 'ethanleifer/t3code'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       # checkout's credential cleanup fails on the orphaned gitlinks in .repos.
